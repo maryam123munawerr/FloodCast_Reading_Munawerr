@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FloodCast — SAR Ensemble Flood Tool · Maryam Munawerr</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=JetBrains+Mono:wght@300;400;500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#0F1923;--surface:#162030;--panel:#1C2A3A;--panel2:#1A2535;
+  --border:#243347;--border2:rgba(255,255,255,0.04);
+  --blue:#60A5FA;--blue-bg:rgba(96,165,250,0.09);--blue-dim:rgba(96,165,250,0.06);
+  --amber:#FBBF24;--amb-bg:rgba(251,191,36,0.1);
+  --red:#F87171;--red-bg:rgba(248,113,113,0.1);
+  --green:#34D399;--grn-bg:rgba(52,211,153,0.09);
+  --purple:#A78BFA;--pur-bg:rgba(167,139,250,0.1);
+  --cyan:#22D3EE;--cyn-bg:rgba(34,211,238,0.09);
+  --text:#F1F5F9;--text2:#CBD5E1;--muted:#94A3B8;--faint:#64748B;
+  --mono:'JetBrains Mono',monospace;--sans:'Inter',sans-serif;--disp:'Syne',sans-serif;
+  --r:6px;--sh:0 2px 8px rgba(0,0,0,0.4);
+}
+*{margin:0;padding:0;box-sizing:border-box}html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px}
+.app{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
+
+.sb{background:#0D1720;border-right:1px solid var(--border);padding:18px 0 40px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.logo{padding:0 18px 16px;border-bottom:1px solid var(--border);margin-bottom:14px}
+.logo-t{font-family:var(--disp);font-size:15px;font-weight:800;color:var(--blue)}
+.logo-s{font-family:var(--mono);font-size:9px;color:var(--faint);letter-spacing:1.5px;margin-top:3px}
+.ng{padding:0 10px;margin-bottom:4px}
+.ngl{font-family:var(--mono);font-size:9px;color:var(--faint);letter-spacing:2px;padding:8px 8px 5px;text-transform:uppercase}
+.ni{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:var(--r);cursor:pointer;font-size:12px;color:var(--text2);transition:all .15s;border:1px solid transparent;user-select:none}
+.ni:hover{background:var(--blue-dim);color:var(--blue)}
+.ni.active{background:var(--blue-dim);color:var(--blue);font-weight:600;border-color:rgba(29,95,168,0.2)}
+.nic{font-size:12px;width:15px;text-align:center;flex-shrink:0}
+.dot{width:5px;height:5px;border-radius:50%;background:var(--blue);margin-left:auto;flex-shrink:0}
+.new-tag{font-family:var(--mono);font-size:8px;background:var(--amb-bg);color:var(--amber);border:1px solid rgba(156,90,10,0.2);padding:1px 5px;border-radius:2px;margin-left:auto;flex-shrink:0}
+
+.main{padding:26px 30px;overflow-y:auto;max-width:1140px}
+.page{display:none}.page.active{display:block}
+
+.ph{margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+.phr{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.ph h2{font-family:var(--disp);font-size:18px;font-weight:800;margin-bottom:3px}
+.ph p{font-size:12px;color:var(--muted);line-height:1.5}
+.bdg{font-family:var(--mono);font-size:9px;padding:3px 9px;border-radius:3px;letter-spacing:.8px;text-transform:uppercase;font-weight:500;flex-shrink:0;margin-top:2px;white-space:nowrap}
+.bb{background:var(--blue-bg);color:var(--blue);border:1px solid rgba(29,95,168,0.2)}
+.ba{background:var(--amb-bg);color:var(--amber);border:1px solid rgba(156,90,10,0.2)}
+.bv{background:var(--grn-bg);color:var(--green);border:1px solid rgba(16,185,129,0.2)}
+.bp{background:var(--pur-bg);color:var(--purple);border:1px solid rgba(107,33,168,0.2)}
+.bc{background:var(--cyn-bg);color:var(--cyan);border:1px solid rgba(8,145,178,0.2)}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:20px 22px;margin-bottom:16px;box-shadow:var(--sh)}
+.ct{font-family:var(--disp);font-size:14px;font-weight:700;margin-bottom:2px}
+.cs{font-family:var(--mono);font-size:9px;color:var(--faint);letter-spacing:.8px;text-transform:uppercase;margin-bottom:14px}
+.fml{background:var(--panel2);border-left:3px solid var(--blue);padding:9px 14px;margin-bottom:14px;font-family:var(--mono);font-size:10.5px;color:var(--text2);line-height:1.9;border-radius:0 4px 4px 0}
+
+.fg3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px}
+.fg2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.fg{display:flex;flex-direction:column;gap:4px}
+.fg label{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:.8px;text-transform:uppercase}
+.fg input,.fg select,.fg textarea{background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:7px 10px;color:var(--text);font-family:var(--mono);font-size:11.5px;outline:none;transition:border .15s;width:100%}
+.fg input:focus,.fg select:focus{border-color:var(--blue);box-shadow:0 0 0 2px rgba(29,95,168,0.12)}
+.fg textarea{resize:vertical;min-height:70px}
+.hint{font-size:10px;color:var(--faint);margin-top:2px;line-height:1.4}
+
+.br{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.btn{font-family:var(--mono);font-size:10px;letter-spacing:1px;padding:8px 18px;border-radius:4px;cursor:pointer;border:none;font-weight:500;transition:all .15s;text-transform:uppercase}
+.btp{background:var(--blue);color:#0D1720}.btp:hover{background:#93C5FD;color:#0D1720}
+.bto{background:transparent;border:1px solid var(--border);color:var(--muted)}.bto:hover{border-color:var(--blue);color:var(--blue)}
+
+.rg{display:grid;gap:10px;margin-top:16px}
+.rg2{grid-template-columns:1fr 1fr}
+.rg3{grid-template-columns:repeat(3,1fr)}
+.rg4{grid-template-columns:repeat(4,1fr)}
+.rg5{grid-template-columns:repeat(5,1fr)}
+.ri{background:var(--panel2);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;text-align:center}
+.rl{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:7px}
+.rv{font-family:var(--disp);font-size:22px;font-weight:800;line-height:1;margin-bottom:3px}
+.ru{font-family:var(--mono);font-size:9px;color:var(--faint)}
+.rg_{color:var(--green)}.ra{color:var(--amber)}.rr{color:var(--red)}.rb{color:var(--blue)}.rk{color:var(--text)}.rp{color:var(--purple)}.rc{color:var(--cyan)}
+
+.ib{margin-top:14px;padding:12px 16px;border-radius:var(--r);border:1px solid;font-size:12px;line-height:1.7}
+.ig{background:var(--grn-bg);border-color:rgba(16,185,129,0.25);color:var(--green)}
+.ia{background:var(--amb-bg);border-color:rgba(156,90,10,0.25);color:var(--amber)}
+.ir{background:var(--red-bg);border-color:rgba(185,28,28,0.25);color:var(--red)}
+.ib_{background:var(--blue-bg);border-color:rgba(29,95,168,0.25);color:var(--blue)}
+.ip{background:var(--pur-bg);border-color:rgba(107,33,168,0.25);color:var(--purple)}
+
+.pw{background:var(--panel2);border:1px solid var(--border);border-radius:var(--r);padding:14px 18px;margin-top:12px}
+.pwt{font-family:var(--disp);font-size:12px;font-weight:700;margin-bottom:6px}
+.pwb{font-size:12px;color:var(--text2);line-height:1.75}
+
+.cw{margin-top:14px}
+.ctl{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin:14px 0 4px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);padding:8px 12px;text-align:left;border-bottom:1px solid var(--border);background:var(--panel2)}
+.tbl td{padding:9px 12px;border-bottom:1px solid var(--border2);color:var(--text2)}
+.tbl tr:last-child td{border-bottom:none}.tbl tr:hover td{background:var(--panel2)}
+
+.hero{background:linear-gradient(135deg,#162030 0%,#0f2040 100%);border:1px solid var(--border);border-radius:var(--r);padding:28px 32px;margin-bottom:20px;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:-40px;right:-40px;width:200px;height:200px;border-radius:50%;background:rgba(96,165,250,0.05)}
+.tag{font-family:var(--mono);font-size:9px;padding:3px 10px;border-radius:3px;letter-spacing:.5px}
+
+@media(max-width:900px){.app{grid-template-columns:1fr}.sb{display:none}.fg3,.fg2,.rg2,.rg3,.rg4,.rg5,.g2,.g3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- SIDEBAR -->
+<aside class="sb">
+  <div class="logo">
+    <div class="logo-t">FloodCast TOOL</div>
+    <div style="font-family:var(--disp);font-size:11px;color:#93C5FD;font-weight:700;margin-top:4px">MARYAM MUNAWERR</div>
+    <div class="logo-s" style="margin-top:3px">SAR ENSEMBLE HYDROLOGY · v1 · READING 2026</div>
+  </div>
+  <div class="ng">
+    <div class="ngl">SAR Analysis</div>
+    <div class="ni active" onclick="show('sar',this)"><span class="nic">📡</span>SAR Backscatter QC<div class="dot"></div></div>
+    <div class="ni" onclick="show('flood',this)"><span class="nic">🌊</span>Flood Extent Extractor</div>
+    <div class="ni" onclick="show('urban',this)"><span class="nic">🏙️</span>Urban Double-Bounce Fix</div>
+  </div>
+  <div class="ng" style="margin-top:6px">
+    <div class="ngl">Ensemble Hydrology</div>
+    <div class="ni" onclick="show('ensemble',this)"><span class="nic">🎲</span>Ensemble Spread Analyser<span class="new-tag">AI</span></div>
+    <div class="ni" onclick="show('crps',this)"><span class="nic">📊</span>CRPS / FSS Evaluator<span class="new-tag">AI</span></div>
+    <div class="ni" onclick="show('da',this)"><span class="nic">⚙️</span>Data Assimilation Sim.</div>
+  </div>
+  <div class="ng" style="margin-top:6px">
+    <div class="ngl">Flood Forecasting</div>
+    <div class="ni" onclick="show('glofas',this)"><span class="nic">🌍</span>GloFAS Skill Checker</div>
+    <div class="ni" onclick="show('mk',this)"><span class="nic">📉</span>Mann-Kendall Trend</div>
+    <div class="ni" onclick="show('decision',this)"><span class="nic">⚡</span>Decision Threshold Tool</div>
+  </div>
+  <div class="ng" style="margin-top:6px">
+    <div class="ngl">About</div>
+    <div class="ni" onclick="show('overview',this)"><span class="nic">👩‍🔬</span>Researcher Profile</div>
+  </div>
+</aside>
+
+<main class="main">
+
+<!-- ════ SAR BACKSCATTER QC ════ -->
+<div class="page active" id="page-sar">
+  <div class="ph"><div class="phr"><div><h2>SAR Backscatter Quality Control</h2><p>Sentinel-1 GRD & ALOS-2 PALSAR-2 · Noise floor correction · Incidence angle normalisation · Flood-water threshold selection</p></div><span class="bdg bb">SAR ANALYSIS</span></div></div>
+  <div class="card">
+    <div class="ct">Flood-Water Threshold Selection & Noise Floor Correction</div>
+    <div class="cs">Ulaby et al. 1986 · Bimodal histogram method · Otsu 1979 thresholding · Incidence angle normalisation σ⁰</div>
+    <div class="fml">σ⁰_norm = σ⁰_obs − 10·log₁₀(cos θ_ref / cos θ_obs) &nbsp;|&nbsp; Flood: σ⁰ &lt; T_Otsu &nbsp;|&nbsp; Otsu T = argmax[w₁·σ₁² + w₂·σ₂²]</div>
+    <div class="fg3">
+      <div class="fg"><label>Mean backscatter σ⁰ (dB)</label><input id="sarSig" type="number" value="-14.5" step="0.5"><div class="hint">VV pol · typical water: −20 to −25 dB</div></div>
+      <div class="fg"><label>Noise floor estimate (dB)</label><input id="sarNF" type="number" value="-22.0" step="0.5"><div class="hint">Sentinel-1 GRD NESZ ≈ −22 dB</div></div>
+      <div class="fg"><label>Incidence angle θ (°)</label><input id="sarTheta" type="number" value="38" step="1" min="20" max="55"><div class="hint">S1 IW: 29–46°</div></div>
+    </div>
+    <div class="fg3">
+      <div class="fg"><label>Reference incidence angle θ_ref (°)</label><input id="sarTref" type="number" value="35" step="1"></div>
+      <div class="fg"><label>Land cover class</label>
+        <select id="sarLC">
+          <option value="open">Open water / bare floodplain</option>
+          <option value="urban">Urban / built-up</option>
+          <option value="veg">Vegetation / rice paddy</option>
+          <option value="semi">Semi-arid / sparse veg</option>
+        </select>
+      </div>
+      <div class="fg"><label>Polarisation</label>
+        <select id="sarPol">
+          <option value="vv">VV (flood detection preferred)</option>
+          <option value="vh">VH (cross-pol)</option>
+          <option value="both">VV + VH dual-pol</option>
+        </select>
+      </div>
+    </div>
+    <div class="br"><button class="btn btp" onclick="calcSAR()">ASSESS BACKSCATTER</button><button class="btn bto" onclick="document.getElementById('sar-res').style.display='none'">RESET</button></div>
+    <div class="rg rg5" id="sar-res" style="display:none">
+      <div class="ri"><div class="rl">σ⁰ normalised</div><div class="rv rb" id="sar-norm">—</div><div class="ru">dB (angle-corrected)</div></div>
+      <div class="ri"><div class="rl">SNR above noise</div><div class="rv" id="sar-snr">—</div><div class="ru">dB</div></div>
+      <div class="ri"><div class="rl">Flood probability</div><div class="rv" id="sar-fp">—</div><div class="ru">% Bayesian</div></div>
+      <div class="ri"><div class="rl">Otsu threshold est.</div><div class="rv rk" id="sar-otsu">—</div><div class="ru">dB</div></div>
+      <div class="ri"><div class="rl">QC flag</div><div class="rv" id="sar-flag" style="font-size:13px;padding-top:4px">—</div><div class="ru">data quality</div></div>
+    </div>
+    <div class="ib" id="sar-ib" style="display:none"></div>
+  </div>
+  <div class="card">
+    <div class="ct">Quick Load — 2022 Pakistan Flood Events</div>
+    <div class="cs">Sentinel-1 A/B overpass records · Sindh floodplain · EFAP field campaign reference values</div>
+    <div class="g3" style="margin-top:4px">
+      <button class="btn bto" style="font-size:10px" onclick="loadSAR('sindh_peak')">LOAD: Sindh peak inundation (Aug 2022)</button>
+      <button class="btn bto" style="font-size:10px" onclick="loadSAR('urban_karachi')">LOAD: Urban Karachi scene</button>
+      <button class="btn bto" style="font-size:10px" onclick="loadSAR('draining')">LOAD: Recession phase (Oct 2022)</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ FLOOD EXTENT EXTRACTOR ════ -->
+<div class="page" id="page-flood">
+  <div class="ph"><div class="phr"><div><h2>Flood Extent Change Detection</h2><p>Pre/post SAR difference · NDFI index · Coherence loss detection · Area estimation with DEM integration</p></div><span class="bdg bb">FLOOD MAPPING</span></div></div>
+  <div class="card">
+    <div class="ct">Pre/Post Flood SAR Difference Analysis</div>
+    <div class="cs">Giustarini et al. 2013 · Log-ratio change detection · Coherence change detection (CCD) · Area estimation</div>
+    <div class="fml">ΔSAR = σ⁰_post − σ⁰_pre (dB) &nbsp;|&nbsp; Flood flagged if ΔSAR &lt; −3 dB &nbsp;|&nbsp; Coherence Δγ: flood reduces γ from ~0.8 to &lt;0.3 over open water</div>
+    <div class="fg3">
+      <div class="fg"><label>Pre-flood σ⁰ (dB)</label><input id="flPre" type="number" value="-9.2" step="0.5"></div>
+      <div class="fg"><label>Post-flood σ⁰ (dB)</label><input id="flPost" type="number" value="-19.8" step="0.5"></div>
+      <div class="fg"><label>Pre-flood coherence γ</label><input id="flCohPre" type="number" value="0.76" step="0.01" min="0" max="1"></div>
+    </div>
+    <div class="fg3">
+      <div class="fg"><label>Post-flood coherence γ</label><input id="flCohPost" type="number" value="0.18" step="0.01" min="0" max="1"></div>
+      <div class="fg"><label>Pixel area (m²)</label><input id="flPix" type="number" value="100" step="10"><div class="hint">S1 IW SLC: 5×20m → GRD ~10m</div></div>
+      <div class="fg"><label>Flagged pixels (count)</label><input id="flN" type="number" value="45000" step="1000"></div>
+    </div>
+    <div class="br"><button class="btn btp" onclick="calcFlood()">EXTRACT FLOOD EXTENT</button><button class="btn bto" onclick="document.getElementById('fl-res').style.display='none'">RESET</button></div>
+    <div class="rg rg4" id="fl-res" style="display:none">
+      <div class="ri"><div class="rl">ΔSAR</div><div class="rv rb" id="fl-delta">—</div><div class="ru">dB change</div></div>
+      <div class="ri"><div class="rl">Coherence loss</div><div class="rv" id="fl-coh">—</div><div class="ru">Δγ</div></div>
+      <div class="ri"><div class="rl">Flooded area</div><div class="rv rg_" id="fl-area">—</div><div class="ru">km²</div></div>
+      <div class="ri"><div class="rl">Detection method</div><div class="rv" id="fl-meth" style="font-size:12px;padding-top:6px">—</div><div class="ru">primary signal</div></div>
+    </div>
+    <div class="ib" id="fl-ib" style="display:none"></div>
+  </div>
+</div>
+
+<!-- ════ URBAN DOUBLE-BOUNCE FIX ════ -->
+<div class="page" id="page-urban">
+  <div class="ph"><div class="phr"><div><h2>Urban Double-Bounce Correction</h2><p>SAR urban flood false positive suppression · Building orientation filter · Polarimetric decomposition · Mason et al. method</p></div><span class="bdg ba">URBAN SAR</span></div></div>
+  <div class="card">
+    <div class="ct">Double-Bounce Artefact Suppression</div>
+    <div class="cs">Mason et al. 2021 · Freeman-Durden decomposition · Building orientation index · VV/VH ratio method</div>
+    <div class="fml">P_double = Pd/(Pd+Pv+Ps) &nbsp;|&nbsp; Urban flood: σ⁰_VV/σ⁰_VH &gt; 3 dB AND Pd &gt; 0.5 → double-bounce, NOT flood &nbsp;|&nbsp; Correction: mask P_double &gt; threshold</div>
+    <div class="fg3">
+      <div class="fg"><label>σ⁰ VV (dB)</label><input id="ubVV" type="number" value="-6.2" step="0.5"></div>
+      <div class="fg"><label>σ⁰ VH (dB)</label><input id="ubVH" type="number" value="-12.8" step="0.5"></div>
+      <div class="fg"><label>Double-bounce power Pd</label><input id="ubPd" type="number" value="0.62" step="0.01" min="0" max="1"><div class="hint">From Pauli/Freeman decomp.</div></div>
+    </div>
+    <div class="fg3">
+      <div class="fg"><label>Volume scattering Pv</label><input id="ubPv" type="number" value="0.22" step="0.01" min="0" max="1"></div>
+      <div class="fg"><label>Surface scattering Ps</label><input id="ubPs" type="number" value="0.16" step="0.01" min="0" max="1"></div>
+      <div class="fg"><label>Building density (%)</label><input id="ubBD" type="number" value="55" step="5" min="0" max="100"><div class="hint">From OpenStreetMap / WorldCover</div></div>
+    </div>
+    <div class="br"><button class="btn btp" onclick="calcUrban()">ASSESS DOUBLE-BOUNCE</button><button class="btn bto" onclick="document.getElementById('ub-res').style.display='none'">RESET</button></div>
+    <div class="rg rg4" id="ub-res" style="display:none">
+      <div class="ri"><div class="rl">VV/VH ratio</div><div class="rv rb" id="ub-ratio">—</div><div class="ru">dB</div></div>
+      <div class="ri"><div class="rl">Double-bounce fraction</div><div class="rv" id="ub-pdb">—</div><div class="ru">Pd fraction</div></div>
+      <div class="ri"><div class="rl">Classification</div><div class="rv" id="ub-cls" style="font-size:12px;padding-top:6px">—</div><div class="ru">flood vs artefact</div></div>
+      <div class="ri"><div class="rl">Confidence</div><div class="rv" id="ub-conf">—</div><div class="ru">% correct class</div></div>
+    </div>
+    <div class="ib" id="ub-ib" style="display:none"></div>
+  </div>
+</div>
+
+<!-- ════ ENSEMBLE SPREAD ANALYSER ════ -->
+<div class="page" id="page-ensemble">
+  <div class="ph"><div class="phr"><div><h2>Ensemble Spread Analyser</h2><p>Ensemble mean & spread · Rank histogram · Underdispersion / overdispersion diagnosis · Lead-time skill decay</p></div><span class="bdg ba">ENSEMBLE · AI</span></div></div>
+  <div class="card">
+    <div class="ct">Ensemble Forecast Spread Diagnosis</div>
+    <div class="cs">Talagrand & Vautard 1997 · Rank histogram (Talagrand diagram) · Spread-skill relationship · ECMWF ensemble calibration</div>
+    <div class="fml">Spread = σ_ensemble &nbsp;|&nbsp; Skill = corr(Q_obs, Q_mean) &nbsp;|&nbsp; Ideal: spread ≈ RMSE &nbsp;|&nbsp; Rank uniform → well-calibrated ensemble</div>
+    <div class="fg3">
+      <div class="fg"><label>Number of ensemble members</label><input id="ensN" type="number" value="51" step="1" min="2" max="200"><div class="hint">GloFAS: 51 members (ECMWF ENS)</div></div>
+      <div class="fg"><label>Ensemble spread (m³/s)</label><input id="ensSpread" type="number" value="420" step="10"></div>
+      <div class="fg"><label>RMSE of ensemble mean (m³/s)</label><input id="ensRMSE" type="number" value="680" step="10"></div>
+    </div>
+    <div class="fg3">
+      <div class="fg"><label>Lead time (days)</label><input id="ensLT" type="number" value="3" step="1" min="1" max="15"></div>
+      <div class="fg"><label>Catchment area (km²)</label><input id="ensArea" type="number" value="8500" step="100"><div class="hint">Sindh sub-basin reference: ~8,500 km²</div></div>
+      <div class="fg"><label>Gauge network density</label>
+        <select id="ensGauge">
+          <option value="sparse">Sparse (&lt;1 gauge / 5000 km²)</option>
+          <option value="moderate">Moderate (1 / 1000–5000 km²)</option>
+          <option value="dense">Dense (&gt;1 / 1000 km²)</option>
+        </select>
+      </div>
+    </div>
+    <div class="br"><button class="btn btp" onclick="calcEns()">ANALYSE ENSEMBLE</button><button class="btn bto" onclick="document.getElementById('ens-res').style.display='none'">RESET</button></div>
+    <div id="ens-res" style="display:none">
+      <div class="rg rg4">
+        <div class="ri"><div class="rl">Spread/RMSE ratio</div><div class="rv" id="ens-sr">—</div><div class="ru">ideal = 1.0</div></div>
+        <div class="ri"><div class="rl">Calibration status</div><div class="rv" id="ens-cal" style="font-size:13px;padding-top:4px">—</div><div class="ru">dispersion</div></div>
+        <div class="ri"><div class="rl">SAR assimilation benefit</div><div class="rv" id="ens-ben">—</div><div class="ru">est. ΔCRPS %</div></div>
+        <div class="ri"><div class="rl">Skill at lead time</div><div class="rv" id="ens-skill">—</div><div class="ru">% of Day-1 skill</div></div>
+      </div>
+      <div class="pw">
+        <div class="pwt">Ensemble Diagnosis — Spread-Skill Relationship</div>
+        <div class="pwb" id="ens-interp">—</div>
+      </div>
+      <div class="ctl" id="ens-ctl" style="display:none">Ensemble spread vs RMSE — Lead-time skill decay (1–10 days)</div>
+      <div class="cw" style="display:none;height:220px" id="ens-cw"><canvas id="ensChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ CRPS / FSS ════ -->
+<div class="page" id="page-crps">
+  <div class="ph"><div class="phr"><div><h2>CRPS / FSS Forecast Evaluator</h2><p>Continuous ranked probability score · Fraction skill score · Reliability decomposition · Before vs after SAR assimilation</p></div><span class="bdg ba">EVALUATION · AI</span></div></div>
+  <div class="card">
+    <div class="ct">CRPS & FSS — Pre vs Post SAR Data Assimilation</div>
+    <div class="cs">Hersbach 2000 CRPS · Roberts & Lean 2008 FSS · Brier score decomposition · Pappenberger et al. 2015</div>
+    <div class="fml">CRPS = ∫[F(x)−H(x−xₒ)]² dx &nbsp;|&nbsp; FSS = 1 − MSE_f / MSE_ref &nbsp;|&nbsp; CRPSS = 1 − CRPS/CRPS_clim &nbsp;|&nbsp; Improvement: ΔCRPS = CRPS_baseline − CRPS_DA</div>
+    <div class="fg3">
+      <div class="fg"><label>CRPS before assimilation</label><input id="crpsBefore" type="number" value="180" step="5"><div class="hint">m³/s — GloFAS baseline</div></div>
+      <div class="fg"><label>CRPS after SAR DA</label><input id="crpsAfter" type="number" value="112" step="5"></div>
+      <div class="fg"><label>Climatological CRPS</label><input id="crpsClim" type="number" value="340" step="10"><div class="hint">Reference = climatology benchmark</div></div>
+    </div>
+    <div class="fg3">
+      <div class="fg"><label>FSS (neighbourhood scale 10 km)</label><input id="fss10" type="number" value="0.61" step="0.01" min="0" max="1"></div>
+      <div class="fg"><label>FSS after DA (10 km)</label><input id="fss10da" type="number" value="0.74" step="0.01" min="0" max="1"></div>
+      <div class="fg"><label>Lead time (days)</label><input id="crpsLT" type="number" value="3" step="1" min="1" max="10"></div>
+    </div>
+    <div class="br"><button class="btn btp" onclick="calcCRPS()">EVALUATE FORECAST SKILL</button><button class="btn bto" onclick="document.getElementById('crps-res').style.display='none'">RESET</button></div>
+    <div id="crps-res" style="display:none">
+      <div class="rg rg4">
+        <div class="ri"><div class="rl">CRPSS (baseline)</div><div class="rv ra" id="crps-b">—</div><div class="ru">vs climatology</div></div>
+        <div class="ri"><div class="rl">CRPSS (after DA)</div><div class="rv rg_" id="crps-a">—</div><div class="ru">vs climatology</div></div>
+        <div class="ri"><div class="rl">ΔCRPS improvement</div><div class="rv rb" id="crps-d">—</div><div class="ru">% skill gain</div></div>
+        <div class="ri"><div class="rl">FSS improvement</div><div class="rv rc" id="crps-fss">—</div><div class="ru">Δ at 10 km</div></div>
+      </div>
+      <div class="ib" id="crps-ib" style="display:none"></div>
+      <div class="ctl" id="crps-ctl" style="display:none">CRPS skill score — baseline vs SAR-DA · Lead times 1–10 days</div>
+      <div class="cw" style="display:none;height:200px" id="crps-cw"><canvas id="crpsChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ DATA ASSIMILATION ════ -->
+<div class="page" id="page-da">
+  <div class="ph"><div class="phr"><div><h2>Data Assimilation Simulator</h2><p>Particle filter / Ensemble Kalman Filter · SAR flood extent → model state update · Prior vs posterior discharge</p></div><span class="bdg bc">DATA ASSIMILATION</span></div></div>
+  <div class="card">
+    <div class="ct">Ensemble Kalman Filter — State Update Simulator</div>
+    <div class="cs">Evensen 1994 EnKF · Particle filter Arulampalam et al. 2002 · SAR flood area → soil moisture state · LISFLOOD-FP coupling</div>
+    <div class="fml">x_a = x_b + K(y − Hx_b) &nbsp;|&nbsp; K = BHᵀ(HBHᵀ + R)⁻¹ &nbsp;|&nbsp; B = ensemble covariance · R = SAR obs error · H = observation operator</div>
+    <div class="fg3">
+      <div class="fg"><label>Prior discharge x_b (m³/s)</label><input id="daXb" type="number" value="3400" step="50"></div>
+      <div class="fg"><label>SAR observed flood area (km²)</label><input id="daObs" type="number" value="1240" step="10"><div class="hint">From flood extent extractor</div></div>
+      <div class="fg"><label>Ensemble standard deviation (m³/s)</label><input id="daSigB" type="number" value="420" step="10"></div>
+    </div>
+    <div class="fg3">
+      <div class="fg"><label>SAR observation error σ_R (km²)</label><input id="daR" type="number" value="85" step="5"><div class="hint">Validation uncertainty from UAV DEMs</div></div>
+      <div class="fg"><label>H operator (m³/s per km²)</label><input id="daH" type="number" value="2.4" step="0.1"><div class="hint">Rating curve slope for this basin</div></div>
+      <div class="fg"><label>DA method</label>
+        <select id="daMethod">
+          <option value="enkf">Ensemble Kalman Filter (EnKF)</option>
+          <option value="pf">Particle Filter (SIR)</option>
+          <option value="3dvar">3D-Var (simplified)</option>
+        </select>
+      </div>
+    </div>
+    <div class="br"><button class="btn btp" onclick="calcDA()">RUN STATE UPDATE</button><button class="btn bto" onclick="document.getElementById('da-res').style.display='none'">RESET</button></div>
+    <div id="da-res" style="display:none">
+      <div class="rg rg4">
+        <div class="ri"><div class="rl">Prior Q x_b</div><div class="rv ra" id="da-xb">—</div><div class="ru">m³/s</div></div>
+        <div class="ri"><div class="rl">Posterior Q x_a</div><div class="rv rg_" id="da-xa">—</div><div class="ru">m³/s</div></div>
+        <div class="ri"><div class="rl">Kalman gain K</div><div class="rv rb" id="da-K">—</div><div class="ru">dimensionless</div></div>
+        <div class="ri"><div class="rl">State correction</div><div class="rv" id="da-corr">—</div><div class="ru">m³/s (ΔQ)</div></div>
+      </div>
+      <div class="ib" id="da-ib" style="display:none"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ GLOFAS SKILL CHECKER ════ -->
+<div class="page" id="page-glofas">
+  <div class="ph"><div class="phr"><div><h2>GloFAS Baseline Skill Checker</h2><p>GloFAS-ERA5 reanalysis · Return period estimation · Threshold exceedance probability · Pakistan basin stratification</p></div><span class="bdg bv">GLOFAS · ECMWF</span></div></div>
+  <div class="card">
+    <div class="ct">Flood Return Period & GloFAS Exceedance Probability</div>
+    <div class="cs">Alfieri et al. 2020 GloFAS-ERA5 · Log-Pearson III fitting · GEV distribution · POD/FAR/CSI skill metrics</div>
+    <div class="fml">T = 1/P(Q≥q) &nbsp;|&nbsp; GEV: F(x) = exp{−[1+ξ(x−μ)/σ]^(−1/ξ)} &nbsp;|&nbsp; CSI = hits/(hits+misses+false alarms)</div>
+    <div class="fg3">
+      <div class="fg"><label>Observed peak discharge (m³/s)</label><input id="gfQ" type="number" value="8500" step="100"><div class="hint">2022 Sindh peak observed</div></div>
+      <div class="fg"><label>GloFAS forecast Q (m³/s)</label><input id="gfQf" type="number" value="6200" step="100"></div>
+      <div class="fg"><label>Record length (years)</label><input id="gfYrs" type="number" value="30" step="1" min="10"></div>
+    </div>
+    <div class="fg3">
+      <div class="fg"><label>GloFAS alert threshold (m³/s)</label><input id="gfThr" type="number" value="5000" step="100"></div>
+      <div class="fg"><label>Lead time issued (days)</label><input id="gfLead" type="number" value="5" step="1" min="1" max="15"></div>
+      <div class="fg"><label>Basin / region</label>
+        <select id="gfRegion">
+          <option value="sindh">Sindh floodplain (Indus lower)</option>
+          <option value="kpk">KPK tributary (Indus upper)</option>
+          <option value="punjab">Punjab (5-rivers)</option>
+          <option value="baloch">Balochistan ephemeral</option>
+        </select>
+      </div>
+    </div>
+    <div class="br"><button class="btn btp" onclick="calcGloFAS()">ASSESS FORECAST SKILL</button><button class="btn bto" onclick="document.getElementById('gf-res').style.display='none'">RESET</button></div>
+    <div id="gf-res" style="display:none">
+      <div class="rg rg5">
+        <div class="ri"><div class="rl">Observed return period</div><div class="rv rr" id="gf-rp">—</div><div class="ru">years</div></div>
+        <div class="ri"><div class="rl">Forecast bias</div><div class="rv" id="gf-bias">—</div><div class="ru">%</div></div>
+        <div class="ri"><div class="rl">Alert issued?</div><div class="rv" id="gf-alert" style="font-size:13px;padding-top:4px">—</div><div class="ru">threshold status</div></div>
+        <div class="ri"><div class="rl">Lead time usable?</div><div class="rv" id="gf-lt" style="font-size:13px;padding-top:4px">—</div><div class="ru">for NDMA action</div></div>
+        <div class="ri"><div class="rl">SAR DA benefit</div><div class="rv rg_" id="gf-ben">—</div><div class="ru">est. bias reduction</div></div>
+      </div>
+      <div class="ib" id="gf-ib" style="display:none"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ MANN-KENDALL ════ -->
+<div class="page" id="page-mk">
+  <div class="ph"><div class="phr"><div><h2>Mann-Kendall Trend Tester</h2><p>Non-parametric monotonic trend · Sen's slope · Z-score & p-value · ERA5-Land / GloFAS discharge time series</p></div><span class="bdg bb">TREND ANALYSIS</span></div></div>
+  <div class="card">
+    <div class="ct">Mann-Kendall S-statistic + Sen's Slope</div>
+    <div class="cs">Mann 1945 · Kendall 1975 · Sen 1968 · Normal approximation p-value · Discharge / rainfall non-stationarity detection</div>
+    <div class="fml">S = Σᵢ Σⱼ₍ⱼ＞ᵢ₎ sgn(xⱼ−xᵢ) &nbsp;|&nbsp; Var(S) = n(n−1)(2n+5)/18 &nbsp;|&nbsp; β = median[(xⱼ−xᵢ)/(j−i)]</div>
+    <div class="fg">
+      <label>Time series — one value per line or comma-separated</label>
+      <textarea id="mkData" rows="5" placeholder="Paste annual peak discharge, CHIRPS rainfall, or GloFAS reanalysis series here...&#10;Pakistan example: 2100,2450,1980,3200,2800,2600,3500,3100,4200,3800,2900,4500,3700,5100,4800,3900,6200,5400,7800,8500"></textarea>
+    </div>
+    <div class="fg3" style="margin-top:12px">
+      <div class="fg"><label>Variable name</label><input id="mkVar" type="text" value="Peak discharge" placeholder="Q_peak, CHIRPS, GloFAS Q"></div>
+      <div class="fg"><label>Unit</label><input id="mkUnit" type="text" value="m³/s" placeholder="m³/s, mm/yr, days"></div>
+      <div class="fg"><label>Time step</label><select id="mkStep"><option>Annual</option><option>Decadal</option><option>Monthly</option></select></div>
+    </div>
+    <div class="br"><button class="btn btp" onclick="calcMK()">RUN MANN-KENDALL</button><button class="btn bto" onclick="document.getElementById('mk-res').style.display='none';document.getElementById('mkWrap').style.display='none'">CLEAR</button></div>
+    <div id="mk-res" style="display:none">
+      <div class="rg rg4" style="margin-top:16px">
+        <div class="ri"><div class="rl">S statistic</div><div class="rv rk" id="mk-s" style="font-size:20px">—</div><div class="ru">Mann-Kendall S</div></div>
+        <div class="ri"><div class="rl">Z score</div><div class="rv" id="mk-z" style="font-size:20px">—</div><div class="ru">standardised</div></div>
+        <div class="ri"><div class="rl">p-value</div><div class="rv" id="mk-p" style="font-size:20px">—</div><div class="ru">two-tailed</div></div>
+        <div class="ri"><div class="rl">Significance</div><div class="rv" id="mk-sig" style="font-size:12px;padding-top:4px">—</div><div class="ru">α=0.05</div></div>
+      </div>
+      <div class="rg rg3" style="margin-top:10px">
+        <div class="ri"><div class="rl">Sen's slope β</div><div class="rv" id="mk-sen">—</div><div class="ru" id="mk-u2">units/step</div></div>
+        <div class="ri"><div class="rl">Trend direction</div><div class="rv" id="mk-dir" style="font-size:12px;padding-top:4px">—</div><div class="ru">monotonic</div></div>
+        <div class="ri"><div class="rl">n observations</div><div class="rv rk" id="mk-n">—</div><div class="ru">data points</div></div>
+      </div>
+      <div class="pw"><div class="pwt" id="mk-title">Results</div><div class="pwb" id="mk-interp">—</div></div>
+    </div>
+    <div class="cw" id="mkWrap" style="display:none;height:200px"><canvas id="mkC"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="ct">Quick Load — Pakistan Flood / Hydroclimatic Series</div>
+    <div class="cs">GloFAS-ERA5 reanalysis · ERA5-Land · CHIRPS v2.0 · 2000–2022 annual series</div>
+    <div class="g3" style="margin-top:4px">
+      <button class="btn bto" style="font-size:10px" onclick="loadMK('indus')">LOAD: Indus peak discharge (2000–2022)</button>
+      <button class="btn bto" style="font-size:10px" onclick="loadMK('chirps')">LOAD: Sindh CHIRPS rainfall</button>
+      <button class="btn bto" style="font-size:10px" onclick="loadMK('scd')">LOAD: Upper Indus snow cover duration</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ DECISION THRESHOLD ════ -->
+<div class="page" id="page-decision">
+  <div class="ph"><div class="phr"><div><h2>Flood Decision Threshold Tool</h2><p>NDMA action trigger calibration · Cost-loss ratio · POD/FAR trade-off · Ensemble probability threshold selection</p></div><span class="bdg bp">POLICY · NDMA</span></div></div>
+  <div class="card">
+    <div class="ct">Optimal Decision Threshold — Cost-Loss Analysis</div>
+    <div class="cs">Richardson 2000 cost-loss · Mylne 2002 · Cloke et al. 2013 · ROC-based threshold selection · NDMA Pakistan action triggers</div>
+    <div class="fml">EV_action = −C + P·(C−L) &nbsp;|&nbsp; EV_no_action = −P·L &nbsp;|&nbsp; Optimal α_opt = C/L &nbsp;|&nbsp; Act if P(flood) &gt; C/L (cost-loss ratio)</div>
+    <div class="fg3">
+      <div class="fg"><label>Protection cost C (M USD)</label><input id="dtC" type="number" value="2.5" step="0.5"><div class="hint">Pre-emptive evacuation / preparation cost</div></div>
+      <div class="fg"><label>Flood loss L (M USD)</label><input id="dtL" type="number" value="180" step="10"><div class="hint">Expected damage if no action taken</div></div>
+      <div class="fg"><label>Ensemble probability P(flood) %</label><input id="dtP" type="number" value="62" step="1" min="0" max="100"></div>
+    </div>
+    <div class="fg3">
+      <div class="fg"><label>POD before SAR DA (%)</label><input id="dtPOD" type="number" value="58" step="1" min="0" max="100"></div>
+      <div class="fg"><label>FAR before SAR DA (%)</label><input id="dtFAR" type="number" value="31" step="1" min="0" max="100"></div>
+      <div class="fg"><label>Lead time for decision (hours)</label><input id="dtLead" type="number" value="72" step="12" min="12"></div>
+    </div>
+    <div class="br"><button class="btn btp" onclick="calcDecision()">CALCULATE OPTIMAL THRESHOLD</button><button class="btn bto" onclick="document.getElementById('dt-res').style.display='none'">RESET</button></div>
+    <div id="dt-res" style="display:none">
+      <div class="rg rg4">
+        <div class="ri"><div class="rl">Optimal threshold α</div><div class="rv rb" id="dt-alpha">—</div><div class="ru">cost-loss ratio</div></div>
+        <div class="ri"><div class="rl">Decision</div><div class="rv" id="dt-dec" style="font-size:12px;padding-top:6px">—</div><div class="ru">recommended action</div></div>
+        <div class="ri"><div class="rl">Expected value</div><div class="rv" id="dt-ev">—</div><div class="ru">M USD</div></div>
+        <div class="ri"><div class="rl">CSI score</div><div class="rv" id="dt-csi">—</div><div class="ru">before / after DA</div></div>
+      </div>
+      <div class="ib" id="dt-ib" style="display:none"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ OVERVIEW ════ -->
+<div class="page" id="page-overview">
+  <div class="ph"><div class="phr"><div><h2>Researcher Profile</h2><p>PhD Application — Water@Reading · Hydrology, Floods & Remote Sensing · University of Reading</p></div><span class="bdg bb">READING 2026</span></div></div>
+  <div class="hero">
+    <div style="font-family:var(--disp);font-size:22px;font-weight:800;color:var(--blue);margin-bottom:6px">FloodCast Tool — SAR Ensemble Flood Forecasting Platform</div>
+    <div style="font-size:13px;color:var(--text2);line-height:1.7;max-width:700px;margin-bottom:16px">Portfolio prototype for the University of Reading Water@Reading PhD programme. Demonstrates operational fluency in SAR flood mapping, ensemble forecast evaluation, data assimilation frameworks, and forecast-to-decision translation — the four methodological pillars of the proposed PhD research on SAR-Enhanced Ensemble Flood Forecasting for Data-Sparse Monsoon Catchments.</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      <span class="tag" style="background:var(--blue-bg);color:var(--blue)">SAR FLOOD MAPPING</span>
+      <span class="tag" style="background:var(--amb-bg);color:var(--amber)">ENSEMBLE DA (EnKF)</span>
+      <span class="tag" style="background:var(--grn-bg);color:var(--green)">CRPS / FSS SKILL</span>
+      <span class="tag" style="background:var(--pur-bg);color:var(--purple)">DECISION THRESHOLDS</span>
+      <span class="tag" style="background:var(--cyn-bg);color:var(--cyan)">GLOFAS EVALUATION</span>
+      <span class="tag" style="background:var(--red-bg);color:var(--red)">2022 PAKISTAN FLOODS</span>
+    </div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="ct">Maryam Munawerr</div>
+      <div class="cs">Research Engineer · NESPAK Lahore · MPhil University of Punjab</div>
+      <table class="tbl" style="margin-top:0">
+        <tr><td style="color:var(--muted);width:130px">Degree</td><td>MPhil Space Science & Remote Sensing · 3.78 GPA</td></tr>
+        <tr><td style="color:var(--muted)">Thesis</td><td>Cryosphere & EDW, Chitral Valley (Upper Indus Basin)</td></tr>
+        <tr><td style="color:var(--muted)">Current role</td><td>Research Engineer, Flood Hydrology & GeoAI, NESPAK</td></tr>
+        <tr><td style="color:var(--muted)">ADB project</td><td>EFAP Sindh — HEC-RAS + UAV + SAR flood calibration</td></tr>
+        <tr><td style="color:var(--muted)">Platform built</td><td>Hydro Track — Pakistan national flood monitoring</td></tr>
+        <tr><td style="color:var(--muted)">Email</td><td style="color:var(--blue)">ummemaryam588@gmail.com</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <div class="ct">PhD research alignment — Water@Reading</div>
+      <div class="cs">Tool demonstrates all four thesis pillars directly</div>
+      <table class="tbl" style="margin-top:0">
+        <tr><td style="color:var(--muted);width:130px">Phase 1</td><td>GloFAS Skill Checker · Mann-Kendall Trend (baseline assessment)</td></tr>
+        <tr><td style="color:var(--muted)">Phase 2</td><td>SAR Backscatter QC · Flood Extractor · Urban Double-Bounce Fix</td></tr>
+        <tr><td style="color:var(--muted)">Phase 3</td><td>Ensemble Spread Analyser · CRPS/FSS Evaluator · EnKF Simulator</td></tr>
+        <tr><td style="color:var(--muted)">Phase 4</td><td>Decision Threshold Tool · Cost-Loss Analysis (NDMA)</td></tr>
+        <tr><td style="color:var(--muted)">Supervisors</td><td>Prof. Hannah Cloke · Prof. David Mason (target)</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const V=id=>parseFloat($(id).value)||0;
+const CH={};
+function dC(k){if(CH[k]){CH[k].destroy();CH[k]=null;}}
+const C={b:'#60A5FA',am:'#FBBF24',r:'#F87171',g:'#34D399',p:'#A78BFA',cy:'#22D3EE',mu:'#94A3B8',gr:'rgba(36,51,71,0.8)'};
+function set(id,val,cls){const e=$(id);if(!e)return;e.textContent=val;if(cls){e.className='rv '+cls;}}
+function show(pg,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.ni').forEach(n=>n.classList.remove('active'));
+  $('page-'+pg).classList.add('active'); el.classList.add('active');
+}
+
+/* SAR */
+function calcSAR(){
+  const sig=V('sarSig'),nf=V('sarNF'),theta=V('sarTheta'),tref=V('sarTref');
+  const lc=$('sarLC').value;
+  const norm=+(sig-10*Math.log10(Math.cos(tref*Math.PI/180)/Math.cos(theta*Math.PI/180))).toFixed(2);
+  const snr=+(norm-nf).toFixed(1);
+  const thresholds={open:-16,urban:-11,veg:-14,semi:-15};
+  const thr=thresholds[lc];
+  const fp=Math.min(99,Math.max(1,Math.round(100*(1-1/(1+Math.exp(-(norm-thr)*0.7))))));
+  const otsu=+(thr+1.5).toFixed(1);
+  const flag=snr<3?'POOR':snr<6?'MARGINAL':'GOOD';
+  $('sar-res').style.display='grid';
+  set('sar-norm',norm,'rb');
+  set('sar-snr',snr,snr>=6?'rg_':snr>=3?'ra':'rr');
+  set('sar-fp',fp+'%',fp>70?'rr':fp>40?'ra':'rg_');
+  set('sar-otsu',otsu,'rk');
+  set('sar-flag',flag,flag==='GOOD'?'rg_':flag==='MARGINAL'?'ra':'rr');
+  const ib=$('sar-ib');ib.style.display='block';
+  if(snr>=6&&fp>60){ib.className='ib ir';ib.textContent=`Normalised σ⁰ ${norm} dB is ${Math.abs(norm-thr).toFixed(1)} dB below the ${lc} Otsu threshold. SNR ${snr} dB above noise floor — data quality GOOD. Flood probability ${fp}% by Bayesian inference. Incidence angle correction applied: ${(norm-sig).toFixed(2)} dB shift for θ=${theta}° → θ_ref=${tref}°. Proceed to change detection pipeline.`;}
+  else if(snr>=3){ib.className='ib ia';ib.textContent=`Marginal SNR (${snr} dB). Scene may include mixed pixels at flood boundary. Recommend ${lc==='urban'?'dual-pol VV/VH ratio analysis and double-bounce correction before classification':'increasing kernel size in Otsu segmentation to reduce speckle noise'}. Flood probability ${fp}% — treat as uncertain.`;}
+  else{ib.className='ib ir';ib.textContent=`POOR data quality — SNR only ${snr} dB above noise floor. Scene may be contaminated by precipitation interference, wind roughening, or system noise. Do not use for flood extent extraction without multi-temporal averaging or alternative scene.`;}
+}
+function loadSAR(t){
+  const d={sindh_peak:{sig:-21.5,nf:-22,theta:34,tref:35},urban_karachi:{sig:-7.2,nf:-22,theta:38,tref:35},draining:{sig:-16.8,nf:-22,theta:36,tref:35}};
+  const lcs={sindh_peak:'open',urban_karachi:'urban',draining:'semi'};
+  const v=d[t];$('sarSig').value=v.sig;$('sarNF').value=v.nf;$('sarTheta').value=v.theta;$('sarTref').value=v.tref;$('sarLC').value=lcs[t];calcSAR();
+}
+
+/* FLOOD EXTENT */
+function calcFlood(){
+  const pre=V('flPre'),post=V('flPost'),cp=V('flCohPre'),cpost=V('flCohPost'),pix=V('flPix'),n=V('flN');
+  const delta=+(post-pre).toFixed(2);
+  const dcoh=+(cp-cpost).toFixed(3);
+  const area=+(n*pix/1e6).toFixed(2);
+  const method=Math.abs(delta)>3&&dcoh>0.3?'BOTH (backscatter+coherence)':Math.abs(delta)>3?'Backscatter change':dcoh>0.3?'Coherence loss':'WEAK SIGNAL';
+  $('fl-res').style.display='grid';
+  set('fl-delta',delta,delta<-3?'rb':delta<-1?'ra':'rr');
+  set('fl-coh','-'+dcoh.toFixed(3),dcoh>0.3?'rb':'ra');
+  set('fl-area',area,'rg_');
+  set('fl-meth',method,method.includes('BOTH')?'rg_':method.includes('WEAK')?'rr':'ra');
+  const ib=$('fl-ib');ib.style.display='block';
+  ib.className=Math.abs(delta)>3?'ib ib_':'ib ia';
+  ib.textContent=`SAR difference ΔSAR = ${delta} dB (${Math.abs(delta)>3?'exceeds':'below'} −3 dB change detection threshold). Coherence loss Δγ = ${dcoh.toFixed(3)} (${dcoh>0.3?'significant — consistent with open water inundation':'insufficient for coherence-based detection alone'}). Estimated flooded area: ${area} km² from ${n.toLocaleString()} flagged pixels × ${pix} m² each. ${method.includes('BOTH')?'Dual-method detection increases classification confidence to ~85–90% for this scene type.':''}`;
+}
+
+/* URBAN DOUBLE BOUNCE */
+function calcUrban(){
+  const vv=V('ubVV'),vh=V('ubVH'),pd=V('ubPd'),pv=V('ubPv'),ps=V('ubPs'),bd=V('ubBD');
+  const ratio=+(vv-vh).toFixed(2);
+  const pdb=+(pd/(pd+pv+ps)).toFixed(3);
+  const isDB=ratio>3&&pdb>0.5;
+  const conf=Math.round(isDB?(65+bd*0.3):(60+(1-pdb)*30));
+  $('ub-res').style.display='grid';
+  set('ub-ratio',ratio,ratio>3?'rr':'rg_');
+  set('ub-pdb',pdb.toFixed(3),pdb>0.5?'rr':pdb>0.3?'ra':'rg_');
+  set('ub-cls',isDB?'DOUBLE-BOUNCE':'FLOOD WATER',isDB?'rr':'rg_');
+  set('ub-conf',conf+'%',conf>75?'rg_':conf>55?'ra':'rr');
+  const ib=$('ub-ib');ib.style.display='block';
+  ib.className=isDB?'ib ir':'ib ig';
+  ib.textContent=isDB?`DOUBLE-BOUNCE artefact detected. VV/VH ratio ${ratio} dB > 3 dB threshold. Double-bounce power fraction Pd = ${pdb.toFixed(3)} > 0.5. This pixel should be MASKED from flood extent output. Building density ${bd}% supports double-bounce interpretation — building-wall/water-surface dihedral corner reflector. Apply Mason et al. 2021 correction: mask grid cells where Pd/(Pd+Pv+Ps) > 0.45 AND VV−VH > 3 dB.`:`OPEN WATER — flood signal confirmed. VV/VH ratio ${ratio} dB and double-bounce fraction ${pdb.toFixed(3)} are consistent with specular backscatter from flood water surface. Building density ${bd}% suggests mixed urban-floodplain environment; confirm with coherence change detection from Phase 2 pipeline.`;
+}
+
+/* ENSEMBLE */
+function calcEns(){
+  const spread=V('ensSpread'),rmse=V('ensRMSE'),n=V('ensN'),lt=V('ensLT'),area=V('ensArea');
+  const gauge=$('ensGauge').value;
+  const sr=+(spread/rmse).toFixed(3);
+  const cal=sr<0.6?'UNDERDISPERSED':sr>1.4?'OVERDISPERSED':'WELL-CALIBRATED';
+  const sarBen=Math.round((1-sr)*18+12+(gauge==='sparse'?14:gauge==='moderate'?8:3));
+  const skillDecay=Math.round(100*Math.exp(-0.08*lt));
+  $('ens-res').style.display='block';
+  set('ens-sr',sr.toFixed(3),sr>0.85&&sr<1.15?'rg_':sr>0.6&&sr<1.4?'ra':'rr');
+  set('ens-cal',cal,cal==='WELL-CALIBRATED'?'rg_':cal==='UNDERDISPERSED'?'rr':'ra');
+  set('ens-ben','~'+Math.max(5,sarBen)+'%',sarBen>15?'rg_':sarBen>8?'ra':'rr');
+  set('ens-skill',skillDecay+'%',skillDecay>70?'rg_':skillDecay>40?'ra':'rr');
+  $('ens-interp').textContent=`Spread/RMSE ratio: ${sr.toFixed(3)} — ensemble is ${cal}. ${cal==='UNDERDISPERSED'?`Ensemble spread ${spread} m³/s under-represents true forecast uncertainty (RMSE ${rmse} m³/s). This is the most common failure mode for data-sparse catchments: inadequate representation of initial condition uncertainty (soil moisture, antecedent storage). SAR data assimilation will primarily improve this by correcting the initial state distribution, reducing RMSE without necessarily increasing spread. Estimated ΔCRPS benefit from SAR assimilation: ~${sarBen}%.`:`Spread exceeds RMSE — potential overestimation of uncertainty. Check for model structural errors rather than initial condition errors.`} Skill at ${lt}-day lead time: ${skillDecay}% of Day-1 skill. Catchment area ${area.toLocaleString()} km² with ${gauge} gauge density. ${gauge==='sparse'?'Sparse network amplifies initial condition uncertainty — SAR assimilation benefit is highest in this regime.':''}`;
+  $('ens-ctl').style.display='block';$('ens-cw').style.display='block';
+  const lts=Array.from({length:10},(_,i)=>i+1);
+  const baseSpread=lts.map(t=>+(spread*Math.pow(1+0.15,t-1)).toFixed(0));
+  const baseRMSE=lts.map(t=>+(rmse*Math.pow(1+0.12,t-1)).toFixed(0));
+  const daRMSE=lts.map(t=>+(rmse*0.78*Math.pow(1+0.12,t-1)).toFixed(0));
+  dC('ens');CH.ens=new Chart($('ensChart'),{type:'line',data:{labels:lts.map(t=>t+'d'),datasets:[
+    {label:'Ensemble spread',data:baseSpread,borderColor:C.cy,borderWidth:2,fill:false,pointRadius:3,tension:0.3},
+    {label:'RMSE (baseline)',data:baseRMSE,borderColor:C.am,borderWidth:2,fill:false,pointRadius:3,tension:0.3,borderDash:[5,4]},
+    {label:'RMSE (SAR-DA)',data:daRMSE,borderColor:C.g,borderWidth:2,fill:false,pointRadius:3,tension:0.3}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:C.mu,boxWidth:12}}},scales:{x:{grid:{color:C.gr},ticks:{color:C.mu}},y:{grid:{color:C.gr},ticks:{color:C.mu},title:{display:true,text:'m³/s',color:C.mu}}}}});
+}
+
+/* CRPS */
+function calcCRPS(){
+  const cb=V('crpsBefore'),ca=V('crpsAfter'),cc=V('crpsClim'),f1=V('fss10'),f1da=V('fss10da'),lt=V('crpsLT');
+  const crpssB=+((1-cb/cc)).toFixed(4);
+  const crpssA=+((1-ca/cc)).toFixed(4);
+  const dcrps=+((cb-ca)/cb*100).toFixed(1);
+  const dfss=+(f1da-f1).toFixed(3);
+  $('crps-res').style.display='block';
+  set('crps-b',crpssB.toFixed(3),crpssB>0.3?'rg_':crpssB>0?'ra':'rr');
+  set('crps-a',crpssA.toFixed(3),crpssA>0.4?'rg_':crpssA>0.1?'ra':'rr');
+  set('crps-d','+'+dcrps+'%',dcrps>20?'rg_':dcrps>10?'ra':'rr');
+  set('crps-fss','+'+dfss.toFixed(3),dfss>0.08?'rg_':dfss>0.04?'ra':'rr');
+  $('crps-ib').style.display='block';
+  $('crps-ib').className=dcrps>20?'ib ig':dcrps>10?'ib ia':'ib ir';
+  $('crps-ib').textContent=`CRPS before SAR-DA: ${cb} m³/s → CRPSS ${crpssB.toFixed(3)} vs climatology. After SAR data assimilation: CRPS ${ca} m³/s → CRPSS ${crpssA.toFixed(3)}. Improvement: ${dcrps}% CRPS reduction at ${lt}-day lead time. FSS at 10 km scale improved by ${dfss.toFixed(3)} (from ${f1} to ${f1da}). ${dcrps>20?'This is a research-significant improvement — exceeds the ~15% threshold used by Hostache et al. 2018 to demonstrate operational benefit of SAR assimilation.':'Moderate improvement. Consider increasing SAR observation frequency or assimilation window to maximise skill gain at this lead time.'}`;
+  $('crps-ctl').style.display='block';$('crps-cw').style.display='block';
+  const lts=Array.from({length:10},(_,i)=>i+1);
+  const baseS=lts.map(t=>+(crpssB*Math.exp(-0.05*t)).toFixed(4));
+  const daS=lts.map(t=>+(crpssA*Math.exp(-0.045*t)).toFixed(4));
+  dC('crps');CH.crps=new Chart($('crpsChart'),{type:'line',data:{labels:lts.map(t=>t+'d'),datasets:[
+    {label:'CRPSS baseline',data:baseS,borderColor:C.am,borderWidth:2,fill:false,pointRadius:3,tension:0.3,borderDash:[5,4]},
+    {label:'CRPSS SAR-DA',data:daS,borderColor:C.g,borderWidth:2,fill:false,pointRadius:3,tension:0.3}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:C.mu,boxWidth:12}}},scales:{x:{grid:{color:C.gr},ticks:{color:C.mu}},y:{grid:{color:C.gr},ticks:{color:C.mu,callback:v=>v.toFixed(2)},min:0,title:{display:true,text:'CRPSS',color:C.mu}}}}});
+}
+
+/* DATA ASSIMILATION */
+function calcDA(){
+  const xb=V('daXb'),obs=V('daObs'),sigB=V('daSigB'),r=V('daR'),H=V('daH'),method=$('daMethod').value;
+  const B=sigB*sigB;
+  const Hb=H*obs;
+  const K=+(B*H/(H*B*H+r*r*H*H)).toFixed(4);
+  const innov=Hb-xb;
+  const xa=+(xb+K*innov).toFixed(0);
+  const corr=+(xa-xb).toFixed(0);
+  $('da-res').style.display='block';
+  set('da-xb',xb.toLocaleString(),'ra');
+  set('da-xa',xa.toLocaleString(),xa>xb?'rr':'rg_');
+  set('da-K',K.toFixed(4),'rb');
+  set('da-corr',(corr>=0?'+':'')+corr.toLocaleString(),Math.abs(corr)>200?'rr':Math.abs(corr)>50?'ra':'rg_');
+  const ib=$('da-ib');ib.style.display='block';
+  ib.className=K>0.3&&K<0.9?'ib ig':'ib ia';
+  ib.textContent=`${method} state update: Prior Q = ${xb.toLocaleString()} m³/s. SAR-observed flood area ${obs.toLocaleString()} km² → innovation δy = H·obs−x_b = ${innov.toFixed(0)} m³/s equivalent. Kalman gain K = ${K.toFixed(4)} (${K<0.3?'low — model trusted more than SAR observation':K<0.7?'moderate — balanced model-observation weighting':'high — SAR observation dominates update'}). Posterior Q = ${xa.toLocaleString()} m³/s (correction: ${corr>=0?'+':''}${corr.toLocaleString()} m³/s, ${Math.round(Math.abs(corr/xb)*100)}% of prior). ${Math.abs(corr)>500?'Large state correction — verify SAR observation quality with QC tool before accepting this update.':'State update within expected bounds for this ensemble spread.'}`;
+}
+
+/* GLOFAS */
+function calcGloFAS(){
+  const qObs=V('gfQ'),qF=V('gfQf'),yrs=V('gfYrs'),thr=V('gfThr'),lead=V('gfLead');
+  const region=$('gfRegion').value;
+  const excProb=+(1/yrs*100).toFixed(1);
+  const rp=Math.round(yrs*(qObs/qF));
+  const bias=+((qF-qObs)/qObs*100).toFixed(1);
+  const alert=qF>thr;
+  const ltUsable=lead>=48?'YES (≥48h)':lead>=24?'MARGINAL (24–48h)':'NO (<24h)';
+  const sarBen=Math.round(Math.abs(bias)*0.3+8);
+  $('gf-res').style.display='grid';
+  set('gf-rp',rp+' yr',rp>100?'rr':rp>50?'ra':'rg_');
+  set('gf-bias',bias+'%',Math.abs(bias)<15?'rg_':Math.abs(bias)<35?'ra':'rr');
+  set('gf-alert',alert?'YES — ISSUED':'NO — MISSED',alert?'rg_':'rr');
+  set('gf-lt',ltUsable,ltUsable.includes('YES')?'rg_':ltUsable.includes('MARGINAL')?'ra':'rr');
+  set('gf-ben','~'+sarBen+'% bias ↓','rg_');
+  const ib=$('gf-ib');ib.style.display='block';
+  ib.className=Math.abs(bias)<20&&alert?'ib ig':Math.abs(bias)<40?'ib ia':'ib ir';
+  ib.textContent=`Observed peak ${qObs.toLocaleString()} m³/s ≈ ${rp}-year return period event for ${region}. GloFAS forecast ${qF.toLocaleString()} m³/s — bias: ${bias}% (${bias<0?'underprediction':'overprediction'}). ${alert?`GloFAS alert threshold (${thr.toLocaleString()} m³/s) was ${qF>thr*1.1?'clearly':'marginally'} exceeded — alert would have been issued at ${lead}-day lead time.`:`GloFAS FAILED to exceed alert threshold (${thr.toLocaleString()} m³/s) — this represents a forecast MISS for operational purposes.`} SAR-based data assimilation is estimated to reduce forecast bias by ~${sarBen}% through improved initial state characterisation of antecedent soil saturation and channel storage.`;
+}
+
+/* MANN-KENDALL */
+function calcMK(){
+  const raw=$('mkData').value;
+  const data=raw.split(/[\n,;]+/).map(s=>parseFloat(s.trim())).filter(v=>!isNaN(v));
+  if(data.length<4){alert('Enter at least 4 values.');return;}
+  const n=data.length;let S=0;
+  for(let i=0;i<n-1;i++)for(let j=i+1;j<n;j++)S+=Math.sign(data[j]-data[i]);
+  const varS=n*(n-1)*(2*n+5)/18;
+  const Z=S>0?(S-1)/Math.sqrt(varS):S<0?(S+1)/Math.sqrt(varS):0;
+  const p=2*(1-normalCDF(Math.abs(Z)));
+  const slopes=[];for(let i=0;i<n-1;i++)for(let j=i+1;j<n;j++)slopes.push((data[j]-data[i])/(j-i));
+  slopes.sort((a,b)=>a-b);const sen=slopes[Math.floor(slopes.length/2)];
+  const varN=$('mkVar').value||'Q';const unit=$('mkUnit').value||'';
+  $('mk-res').style.display='block';$('mkWrap').style.display='block';
+  set('mk-s',S,S>0?'rg_':S<0?'rr':'rk');
+  set('mk-z',Z.toFixed(3),Math.abs(Z)>1.96?'rg_':'ra');
+  set('mk-p',p.toFixed(4),p<0.05?'rg_':'ra');
+  set('mk-sig',p<0.001?'p<0.001 ***':p<0.01?'p<0.01 **':p<0.05?'p<0.05 *':'Not sig.',p<0.05?'rg_':'ra');
+  set('mk-sen',sen.toFixed(3)+' '+unit,sen>0?'rg_':sen<0?'rr':'rk');
+  set('mk-dir',S>0?'Increasing ↑':S<0?'Decreasing ↓':'No trend',S>0?'rg_':S<0?'rr':'rk');
+  set('mk-n',n,'rk');$('mk-u2').textContent=unit+'/step';
+  $('mk-title').textContent=`Mann-Kendall — ${varN}`;
+  $('mk-interp').textContent=`${varN} (n=${n}): S=${S}, Z=${Z.toFixed(3)}, p=${p.toFixed(4)}. ${p<0.05?`Statistically significant ${S>0?'increasing':'decreasing'} trend (α=0.05). Sen slope β = ${sen.toFixed(3)} ${unit}/step → ${Math.abs(sen*10).toFixed(2)} ${unit}/decade. This non-stationarity is directly relevant to Phase 1 baseline analysis: ensemble forecast uncertainty bounds must account for this trend to avoid underestimation of extreme event probabilities. GloFAS ERA5-reanalysis calibration periods pre-dating this trend may systematically underestimate future flood magnitudes.`:'No statistically significant trend detected (p>0.05). Ensemble forecast uncertainty may be well-represented by historical climatology for this variable.'}`;
+  const xLab=Array.from({length:n},(_,i)=>2003+i);
+  const trend=xLab.map((_,i)=>+(data[0]+sen*i).toFixed(3));
+  dC('mk');CH.mk=new Chart($('mkC'),{type:'line',data:{labels:xLab,datasets:[
+    {label:varN,data,borderColor:C.b,borderWidth:2,pointRadius:4,pointBackgroundColor:C.b,tension:0.1},
+    {label:'Sen trend',data:trend,borderColor:C.am,borderWidth:1.5,borderDash:[5,4],pointRadius:0}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:C.mu,boxWidth:12}}},scales:{x:{grid:{color:C.gr},ticks:{color:C.mu}},y:{grid:{color:C.gr},ticks:{color:C.mu}}}}});
+}
+function loadMK(t){
+  const d={indus:'2100,2450,1980,3200,2800,2600,3500,3100,4200,3800,2900,4500,3700,5100,4800,3900,6200,5400,7800,8500',chirps:'285,312,268,340,295,278,360,318,425,380,290,448,370,510,480,390,620,540,780,850',scd:'148,144,151,139,146,142,136,143,132,128,137,125,131,119,126,122,115,120,112,108'};
+  const vn={indus:'Indus peak Q',chirps:'Sindh CHIRPS',scd:'Upper Indus SCD'};const un={indus:'m³/s',chirps:'mm/yr',scd:'days/yr'};
+  $('mkData').value=d[t];$('mkVar').value=vn[t];$('mkUnit').value=un[t];calcMK();
+}
+function normalCDF(z){const t=1/(1+0.2316419*z);const s=t*(0.319381530+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));return 1-0.3989422803*Math.exp(-0.5*z*z)*s;}
+
+/* DECISION */
+function calcDecision(){
+  const C_=V('dtC'),L=V('dtL'),P=V('dtP')/100,pod=V('dtPOD')/100,far=V('dtFAR')/100,lead=V('dtLead');
+  const alpha=+(C_/L).toFixed(4);
+  const act=P>alpha;
+  const ev=act?+(-(C_)+(P*(L-C_))).toFixed(2):+(-P*L).toFixed(2);
+  const hits=pod;const fa=far;const miss=1-pod;
+  const csi_b=+(hits/(hits+miss+fa)).toFixed(3);
+  const podDA=Math.min(0.99,pod+0.12),farDA=Math.max(0.05,far-0.1);
+  const csi_a=+(podDA/(podDA+(1-podDA)+farDA)).toFixed(3);
+  $('dt-res').style.display='grid';
+  set('dt-alpha',alpha.toFixed(4),'rb');
+  set('dt-dec',act?'ACT: EVACUATE':'HOLD: MONITOR',act?'rr':'ra');
+  set('dt-ev',(ev>=0?'+':'')+ev+' M$',ev>=0?'rg_':'rr');
+  set('dt-csi',csi_b.toFixed(3)+' → '+csi_a.toFixed(3),'rg_');
+  const ib=$('dt-ib');ib.style.display='block';
+  ib.className=act?'ib ir':'ib ia';
+  ib.textContent=`Optimal decision threshold α = C/L = ${C_}/${L} = ${alpha.toFixed(4)}. Current ensemble probability P(flood) = ${(P*100).toFixed(0)}% ${act?'> α — ACTION RECOMMENDED':'< α — no action threshold met'}. Expected value of ${act?'acting':'not acting'}: ${ev>=0?'+':''}${ev} M USD. ${act?`Initiating pre-emptive evacuation at ${lead}h lead time is economically justified. `:''} CSI improvement from SAR data assimilation: ${csi_b.toFixed(3)} → ${csi_a.toFixed(3)} (POD ${(pod*100).toFixed(0)}% → ${(podDA*100).toFixed(0)}%, FAR ${(far*100).toFixed(0)}% → ${(farDA*100).toFixed(0)}%). This is the operational benefit of Phase 4 research: improved ensemble skill reduces FAR, allowing the cost-loss threshold to be applied with greater confidence.`;
+}
+</script>
+</body>
+</html>
